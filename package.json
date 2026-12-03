@@ -9,7 +9,8 @@
     "build:ts": "tsc",
     "build": "npm run build:native && npm run build:ts",
     "typecheck": "tsc --noEmit",
-    "start": "mpirun -np 4 node dist/src/index.js",
+    "start": "mpirun --oversubscribe -np 4 node dist/src/index.js",
+    "audit": "npm run build && node --test dist/tests/mpi-integration.test.js",
     "test": "npm run build && node --test dist/tests/*.test.js"
   },
   "devDependencies": {
