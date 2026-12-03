@@ -1,0 +1,19 @@
+{
+  "name": "berkley-algorithm-clock-sync",
+  "version": "1.0.0",
+  "description": "Implementação do Algoritmo de Berkeley para sincronização de relógios usando Open MPI e TypeScript.",
+  "private": true,
+  "main": "dist/src/index.js",
+  "scripts": {
+    "build:native": "mkdir -p build && mpicc -O2 -Wall -Wextra -shared -fPIC -I/usr/include/node native/mpi_addon.c -o build/mpi_addon.node",
+    "build:ts": "tsc",
+    "build": "npm run build:native && npm run build:ts",
+    "typecheck": "tsc --noEmit",
+    "start": "mpirun -np 4 node dist/src/index.js",
+    "test": "npm run build && node --test dist/tests/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}
