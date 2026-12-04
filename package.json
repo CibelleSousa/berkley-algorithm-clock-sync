@@ -10,6 +10,7 @@
     "build": "npm run build:native && npm run build:ts",
     "typecheck": "tsc --noEmit",
     "start": "mpirun --oversubscribe -np 4 node dist/src/index.js",
+    "web": "npm run build && npm --prefix web run dev",
     "audit": "npm run build && node --test dist/tests/mpi-integration.test.js",
     "test": "npm run build && node --test dist/tests/*.test.js"
   },

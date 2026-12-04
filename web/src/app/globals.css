@@ -1,0 +1,63 @@
+:root {
+  --crt-bg-outer: #020604;
+  --crt-bg-glass: #040e08;
+  --crt-bg-panel: #06160d;
+  --crt-phosphor-primary: #38ff88;
+  --crt-phosphor-mint: #2effc0;
+  --crt-phosphor-lime: #5cff3b;
+  --crt-phosphor-dim: #1c8048;
+  --crt-phosphor-muted: #0f4024;
+  --crt-status-alert: #ff4d4d;
+  --crt-ink-inverted: #030b06;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--crt-bg-outer);
+  color: var(--crt-phosphor-primary);
+  font-family: var(--font-tech), monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+.f1-check-shell {
+  min-height: 100vh;
+  padding: 32px;
+  background-color: var(--crt-bg-outer);
+}
+
+.f1-check-button {
+  margin-top: 16px;
+  padding: 10px 18px;
+  border: 1px solid var(--crt-phosphor-lime);
+  background-color: var(--crt-phosphor-lime);
+  color: var(--crt-ink-inverted);
+  font-family: var(--font-tech), monospace;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.f1-check-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.f1-check-output {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--crt-phosphor-dim);
+  background-color: var(--crt-bg-panel);
+  color: var(--crt-phosphor-mint);
+  overflow-x: auto;
+  font-family: var(--font-plex), monospace;
+  font-size: 13px;
+}
