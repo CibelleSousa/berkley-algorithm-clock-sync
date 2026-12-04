@@ -1,0 +1,91 @@
+.berkeley-logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  user-select: none;
+}
+
+.berkeley-logo--compact {
+  align-items: center;
+}
+
+.berkeley-logo__wordline {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  line-height: 1;
+}
+
+.berkeley-logo__word,
+.berkeley-logo__year {
+  font-family: var(--font-orbitron), sans-serif;
+  color: var(--crt-phosphor-mint);
+  text-shadow: 0 0 18px rgba(46, 255, 192, 0.5);
+  /* Máscara de scanlines horizontais inspirada no logo WINDOWS84 */
+  -webkit-mask-image: repeating-linear-gradient(
+    to bottom,
+    #000 0px,
+    #000 7px,
+    rgba(0, 0, 0, 0.14) 7px,
+    rgba(0, 0, 0, 0.14) 10px
+  );
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    #000 0px,
+    #000 7px,
+    rgba(0, 0, 0, 0.14) 7px,
+    rgba(0, 0, 0, 0.14) 10px
+  );
+}
+
+.berkeley-logo--large .berkeley-logo__word {
+  font-size: clamp(2.5rem, 6vw, 5.4rem);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.berkeley-logo--large .berkeley-logo__year {
+  font-size: clamp(3rem, 7.2vw, 6.7rem);
+  font-weight: 900;
+  margin-left: 0.12em;
+  letter-spacing: -0.02em;
+}
+
+.berkeley-logo--large .berkeley-logo__subtitle {
+  margin-top: 6px;
+  font-family: var(--font-jp), sans-serif;
+  font-size: clamp(1rem, 1.8vw, 1.6rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--crt-phosphor-mint);
+  text-shadow: 0 0 10px rgba(46, 255, 192, 0.35);
+}
+
+.berkeley-logo--compact .berkeley-logo__word,
+.berkeley-logo--compact .berkeley-logo__year {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  -webkit-mask-image: repeating-linear-gradient(
+    to bottom,
+    #000 0px,
+    #000 4px,
+    rgba(0, 0, 0, 0.2) 4px,
+    rgba(0, 0, 0, 0.2) 5.5px
+  );
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    #000 0px,
+    #000 4px,
+    rgba(0, 0, 0, 0.2) 4px,
+    rgba(0, 0, 0, 0.2) 5.5px
+  );
+}
+
+.berkeley-logo--compact .berkeley-logo__subtitle {
+  margin-top: 2px;
+  font-family: var(--font-jp), sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--crt-phosphor-dim);
+}

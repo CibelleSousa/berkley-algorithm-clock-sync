@@ -1,0 +1,86 @@
+.bp-monitor {
+  position: relative;
+  width: 310px;
+  aspect-ratio: 340 / 292;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms ease, filter 200ms ease;
+}
+
+.bp-monitor--compact {
+  width: 230px;
+}
+
+.bp-monitor--daemon {
+  filter: drop-shadow(0 0 14px rgba(46, 255, 192, 0.22));
+}
+
+.bp-monitor--synced {
+  filter: drop-shadow(0 0 18px rgba(92, 255, 59, 0.32));
+}
+
+.bp-monitor__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bp-monitor__screen-overlay {
+  position: absolute;
+  top: 19%;
+  left: 16.5%;
+  width: 67%;
+  height: 41.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 6px;
+  pointer-events: none;
+}
+
+.bp-monitor__role {
+  font-family: var(--font-tech), monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--crt-phosphor-primary);
+  text-transform: uppercase;
+}
+
+.bp-monitor--compact .bp-monitor__role {
+  font-size: 0.62rem;
+}
+
+.bp-monitor__clock {
+  font-family: var(--font-tech), monospace;
+  font-size: 1.95rem;
+  letter-spacing: 0.08em;
+  color: var(--crt-phosphor-mint);
+  text-shadow: 0 0 12px rgba(46, 255, 192, 0.55);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.bp-monitor--compact .bp-monitor__clock {
+  font-size: 1.38rem;
+}
+
+.bp-monitor--synced .bp-monitor__clock {
+  color: var(--crt-phosphor-lime);
+  text-shadow: 0 0 14px rgba(92, 255, 59, 0.65);
+}
+
+.bp-monitor__telemetry {
+  font-family: var(--font-plex), monospace;
+  font-size: 0.66rem;
+  font-weight: 500;
+  color: var(--crt-phosphor-dim);
+  letter-spacing: 0.04em;
+}
+
+.bp-monitor--compact .bp-monitor__telemetry {
+  font-size: 0.56rem;
+}

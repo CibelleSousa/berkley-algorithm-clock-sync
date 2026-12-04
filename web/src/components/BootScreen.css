@@ -1,0 +1,71 @@
+.boot-header-status {
+  font-family: var(--font-tech), monospace;
+  font-size: clamp(0.78rem, 1.05vw, 1rem);
+  letter-spacing: 0.08em;
+  color: var(--crt-phosphor-dim);
+}
+
+.boot-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  text-align: center;
+}
+
+.boot-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(520px, 86vw);
+}
+
+.boot-loader__label {
+  font-family: var(--font-tech), monospace;
+  font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+  letter-spacing: 0.16em;
+  color: var(--crt-phosphor-mint);
+}
+
+.boot-loader__track {
+  width: 100%;
+  height: 40px;
+  padding: 5px;
+  border: 2px solid var(--crt-phosphor-mint);
+  background-color: rgba(2, 6, 4, 0.88);
+  box-shadow: 0 0 14px rgba(46, 255, 192, 0.3);
+}
+
+.boot-loader__fill {
+  height: 100%;
+  background-color: var(--crt-phosphor-mint);
+  transition: width 160ms linear;
+}
+
+.boot-loader__caption {
+  font-family: var(--font-plex), monospace;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--crt-phosphor-dim);
+}
+
+.boot-skip-button {
+  margin-top: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--crt-phosphor-muted);
+  background: transparent;
+  color: var(--crt-phosphor-dim);
+  font-family: var(--font-tech), monospace;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.boot-skip-button:hover,
+.boot-skip-button:focus-visible {
+  border-color: var(--crt-phosphor-mint);
+  color: var(--crt-phosphor-mint);
+  outline: none;
+}
