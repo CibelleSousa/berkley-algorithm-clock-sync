@@ -79,7 +79,7 @@ berkley-algorithm-clock-sync/
 ### Pré-requisitos no Linux
 - **Open MPI** (`mpicc` e `mpirun`) instalado no sistema;
 - **Compilador C** (`gcc`);
-- **Node.js** (v20+ com headers `node_api.h` instalados em `/usr/include/node`) e **npm**.
+- **Node.js** (v20+) e **npm**. O build localiza automaticamente os headers `node_api.h` a partir do executável `node` em uso (`/usr/include/node` em instalações via gerenciador de pacotes, ou a pasta `include/node` da versão ativa no `nvm`).
 
 ### Instalação e Build
 ```bash
