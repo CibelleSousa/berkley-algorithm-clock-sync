@@ -5,6 +5,7 @@ import {
   calculateAverageOffset,
   calculateClockOffset,
   calculateIndividualAdjustment,
+  normalizeCircularOffset,
 } from '../src/berkeley/berkeley-math';
 import { BerkeleyMessageTag } from '../src/berkeley/berkeley-types';
 import { ClockNode } from '../src/berkeley/clock-node';
@@ -148,6 +149,95 @@ describe('Matemática e Protocolo do Algoritmo de Berkeley (Slides do Prof. Giac
   });
 });
 
+describe('Virada da meia-noite: diferenças pelo menor caminho no ciclo de 24 h', () => {
+  it('normaliza diferenças para o menor caminho circular', () => {
+    assert.equal(normalizeCircularOffset(-1420), 20);
+    assert.equal(normalizeCircularOffset(1420), -20);
+    assert.equal(normalizeCircularOffset(20), 20);
+    assert.equal(Object.is(normalizeCircularOffset(0), 0), true);
+    assert.equal(Object.is(normalizeCircularOffset(-0), 0), true);
+    assert.equal(Object.is(normalizeCircularOffset(1440), 0), true);
+    assert.equal(Object.is(normalizeCircularOffset(-1440), 0), true);
+    assert.equal(normalizeCircularOffset(721), -719);
+    assert.equal(normalizeCircularOffset(-721), 719);
+    assert.equal(normalizeCircularOffset(2900), 20);
+    assert.equal(normalizeCircularOffset(-2900), -20);
+  });
+
+  it('preserva o caso ambíguo de exatamente 12 h (±720 min) sem virar o sinal', () => {
+    assert.equal(normalizeCircularOffset(720), 720);
+    assert.equal(normalizeCircularOffset(-720), -720);
+    // Ruído de ponto flutuante no limite não pode virar o sinal (modo automático com --max-drift 720).
+    assert.equal(normalizeCircularOffset(720.0000000000001), 720.0000000000001);
+    assert.equal(normalizeCircularOffset(-720.0000000000001), -720.0000000000001);
+  });
+
+  it('mantém frações de minuto ao normalizar (ex.: 3,33 min)', () => {
+    assert.equal(Math.abs(normalizeCircularOffset(10 / 3 - 1440) - 10 / 3) < 1e-9, true);
+    assert.equal(Math.abs(normalizeCircularOffset(1440 - 10 / 3) - -10 / 3) < 1e-9, true);
+  });
+
+  it('calcula a defasagem da Fase (b) atravessando a meia-noite', () => {
+    assert.equal(calculateClockOffset(10, 1430), 20);
+    assert.equal(calculateClockOffset(1430, 10), -20);
+  });
+
+  it('sincroniza 23:50 e 00:10 em 00:00:00', () => {
+    const initial = [1430, 10];
+    const { daemonResult, slaveResults } = new InMemoryMpiHarness(initial).runFullProtocol();
+
+    assert.deepEqual(
+      daemonResult.records.map((r) => r.offsetMinutes),
+      [0, 20]
+    );
+    assert.equal(daemonResult.averageOffsetMinutes, 10);
+    assert.equal(formatMinutesToClockString(daemonResult.finalMinutes), '00:00:00');
+    assert.equal(formatMinutesToClockString(slaveResults[0].finalMinutes), '00:00:00');
+
+    const audit = verifySynchronizationAudit({
+      initialMinutesByRank: initial,
+      finalMinutesByRank: [daemonResult.finalMinutes, slaveResults[0].finalMinutes],
+      daemonResult,
+    });
+    assert.equal(audit.passed, true);
+    assert.equal(formatMinutesToClockString(audit.directInitialMeanMinutes), '00:00:00');
+  });
+
+  it('sincroniza 23:50, 00:10 e 00:00 em 00:00:00', () => {
+    const { daemonResult, slaveResults } = new InMemoryMpiHarness([1430, 10, 0]).runFullProtocol();
+
+    assert.equal(formatMinutesToClockString(daemonResult.finalMinutes), '00:00:00');
+    for (const slave of slaveResults) {
+      assert.equal(formatMinutesToClockString(slave.finalMinutes), '00:00:00');
+    }
+  });
+
+  it('sincroniza daemon 00:10 com nós 23:50 e 23:40 em 23:53:20 (média fracionária)', () => {
+    const initial = [10, 1430, 1420];
+    const { daemonResult, slaveResults } = new InMemoryMpiHarness(initial).runFullProtocol();
+
+    assert.deepEqual(
+      daemonResult.records.map((r) => r.offsetMinutes),
+      [0, -20, -30]
+    );
+    assert.equal(Math.abs(daemonResult.averageOffsetMinutes - -50 / 3) < 1e-12, true);
+    assert.equal(formatMinutesToClockString(daemonResult.finalMinutes), '23:53:20');
+    for (const slave of slaveResults) {
+      assert.equal(formatMinutesToClockString(slave.finalMinutes), '23:53:20');
+    }
+
+    const audit = verifySynchronizationAudit({
+      initialMinutesByRank: initial,
+      finalMinutesByRank: [
+        daemonResult.finalMinutes,
+        ...slaveResults.map((slave) => slave.finalMinutes),
+      ],
+      daemonResult,
+    });
+    assert.equal(audit.passed, true);
+  });
+});
+
 describe('Auditor matemático e validação de opções CLI', () => {
   it('detecta divergência caso algum nó não tenha aplicado o ajuste corretamente', () => {
     const initial = [180, 170, 205];
@@ -167,6 +257,36 @@ describe('Auditor matemático e validação de opções CLI', () => {
     });
     assert.equal(tamperedAudit.passed, false);
     assert.equal(tamperedAudit.isUnanimous, false);
+  });
+
+  it('aprova relógios finais iguais no círculo (1440 e 0 min = 00:00:00)', () => {
+    const initial = [1430, 10];
+    const { daemonResult } = new InMemoryMpiHarness(initial).runFullProtocol();
+
+    const audit = verifySynchronizationAudit({
+      initialMinutesByRank: initial,
+      finalMinutesByRank: [1440, 0],
+      daemonResult,
+    });
+    assert.equal(audit.isUnanimous, true);
+    assert.equal(audit.matchesDirectInitialMean, true);
+    assert.equal(audit.hasZeroResidualOffsetSum, true);
+    assert.equal(audit.maxSpreadMinutes, 0);
+    assert.equal(audit.passed, true);
+  });
+
+  it('reprova um caso circular adulterado (1440 e 5 min)', () => {
+    const initial = [1430, 10];
+    const { daemonResult } = new InMemoryMpiHarness(initial).runFullProtocol();
+
+    const audit = verifySynchronizationAudit({
+      initialMinutesByRank: initial,
+      finalMinutesByRank: [1440, 5],
+      daemonResult,
+    });
+    assert.equal(audit.passed, false);
+    assert.equal(audit.isUnanimous, false);
+    assert.equal(audit.maxSpreadMinutes, 5);
   });
 
   it('valida quantidade de relógios informados em --clocks contra N processos', () => {
