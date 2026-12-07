@@ -73,16 +73,19 @@ describe('Integração Real Open MPI (mpirun) + Auditoria Automatizada', () => {
 
     assert.equal(firstRun.audit.passed, true);
     assert.equal(secondRun.audit.passed, true);
-    assert.deepEqual(
-      firstRun.daemonResult.records.map((r) => r.offsetMinutes),
-      secondRun.daemonResult.records.map((r) => r.offsetMinutes)
-    );
     // Desvios sorteados pela seed 7 antes da correção da meia-noite: a normalização circular não os altera.
-    // A comparação arredonda porque a hora base tem segundos e a subtração pode deixar ruído como 265.0000000000001.
-    assert.deepEqual(
-      firstRun.daemonResult.records.map((r) => Math.round(r.offsetMinutes)),
-      [0, 265, -4, -19, -166, -36]
-    );
+    // A comparação arredonda porque a hora base tem segundos e a subtração pode deixar ruído
+    // (ex.: 264.99999999999994), que varia entre execuções feitas em segundos diferentes.
+    const expectedDrifts = [0, 265, -4, -19, -166, -36];
+    for (const run of [firstRun, secondRun]) {
+      for (const record of run.daemonResult.records) {
+        assert.equal(Math.abs(record.offsetMinutes - Math.round(record.offsetMinutes)) <= 1e-9, true);
+      }
+      assert.deepEqual(
+        run.daemonResult.records.map((r) => Math.round(r.offsetMinutes)),
+        expectedDrifts
+      );
+    }
     assert.equal(new Set(firstRun.formattedClocks.finalByRank).size, 1);
   });
 
