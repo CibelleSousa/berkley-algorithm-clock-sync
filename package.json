@@ -5,7 +5,7 @@
   "private": true,
   "main": "dist/src/index.js",
   "scripts": {
-    "build:native": "mkdir -p build && mpicc -O2 -Wall -Wextra -shared -fPIC -I/usr/include/node native/mpi_addon.c -o build/mpi_addon.node",
+    "build:native": "mkdir -p build && mpicc -O2 -Wall -Wextra -shared -fPIC -I\"$(node -p \"require('path').resolve(process.execPath, '../../include/node')\")\" native/mpi_addon.c -o build/mpi_addon.node",
     "build:ts": "tsc",
     "build": "npm run build:native && npm run build:ts",
     "typecheck": "tsc --noEmit",
