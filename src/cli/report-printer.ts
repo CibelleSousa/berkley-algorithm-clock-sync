@@ -71,7 +71,7 @@ export function formatSynchronizationReport(
   }
 
   lines.push('');
-  lines.push('[Fase (b) - Diferenças Recebidas via MPI_Recv (T_i - T_daemon)]');
+  lines.push('[Fase (b) - Diferenças Recebidas via MPI_Recv (T_i - T_daemon, menor caminho em 24 h)]');
   for (const record of records) {
     const suffix = record.rank === daemonRank ? ' (próprio referencial)' : '';
     lines.push(
@@ -94,7 +94,7 @@ export function formatSynchronizationReport(
   }
 
   lines.push('');
-  lines.push('[Auditoria Automática Pós-Sincronização]');
+  lines.push('[Auditoria Automática Pós-Sincronização (comparações circulares em 24 h)]');
   lines.push(
     `  1. Unanimidade real entre os ${totalNodes} processo(s) : ${audit.isUnanimous ? 'OK' : 'FALHA'} (desvio máximo = ${formatAbsoluteMinutes(audit.maxSpreadMinutes)})`
   );

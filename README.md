@@ -34,7 +34,7 @@ sequenceDiagram
 ```
 
 1. **Fase (a) — Consulta:** O Daemon de Tempo lê seu relógio local $T_{\text{daemon}}$ (em minutos) e o envia para todos os demais $N - 1$ nós via `MPI_Send`.
-2. **Fase (b) — Diferenças:** Cada nó $i$ calcula sua diferença relativa $d_i = T_i - T_{\text{daemon}}$ (negativa se atrasado, positiva se adiantado) e responde ao Daemon via `MPI_Send` / `MPI_Recv`. Para o próprio Daemon, $d_{\text{daemon}} = 0$.
+2. **Fase (b) — Diferenças:** Cada nó $i$ calcula sua diferença relativa $d_i = T_i - T_{\text{daemon}}$ (negativa se atrasado, positiva se adiantado) e responde ao Daemon via `MPI_Send` / `MPI_Recv`. Para o próprio Daemon, $d_{\text{daemon}} = 0$. Como o relógio é circular, $d_i$ é tomada pelo **menor caminho no ciclo de 24 h** (ver a seção 4.2): um nó em `00:10` com o Daemon em `23:50` está `+20 min` adiantado, e não `-1420 min` atrasado.
 3. **Fase (c) — Média e Ajustes Relativos:** O Daemon calcula a média aritmética das diferenças de **todos os $N$ nós**:
    $$\bar{d} = \frac{1}{N} \sum_{i=0}^{N-1} d_i$$
    Em seguida, calcula o ajuste individual relativo de cada nó ($\Delta_i = \bar{d} - d_i$), aplica o seu próprio ajuste e envia cada $\Delta_i$ aos respectivos nós via `MPI_Send`, fazendo com que todos os $N$ relógios convirjam para o mesmo horário final ($T_i' = T_i + \Delta_i$).
@@ -120,7 +120,16 @@ mpirun -np 3 node dist/src/index.js --clocks 03:00,02:50,03:25
 
 # Exercício do Slide 12 (Daemon 18:00, -48 min, +68 min, -88 min -> todos convergem para 17:43:00)
 mpirun -np 4 node dist/src/index.js --clocks 18:00,17:12,19:08,16:32
+
+# Virada da meia-noite (23:50, 00:10 e 00:00 -> todos convergem para 00:00:00)
+mpirun -np 3 node dist/src/index.js --clocks 23:50,00:10,00:00
 ```
+
+#### Virada da meia-noite e premissa de defasagem de até 12 h
+Os horários de `--clocks` ficam no intervalo `[00:00, 24:00)`, então um nó pode estar "do outro lado" da meia-noite em relação ao Daemon. A Fase `(b)` interpreta cada diferença pelo **menor caminho no ciclo de 24 h**, assumindo que **nenhum relógio está a mais de 12 h (720 min) do Daemon** — premissa natural do Algoritmo de Berkeley, que trata de defasagens pequenas. Diferenças fora de `[-720, +720]` são trazidas para esse intervalo somando ou subtraindo múltiplos de 1440 min.
+
+- **Caso ambíguo:** uma diferença de **exatamente 12 h** (ex.: `--clocks 00:00,12:00`) pode ser lida como `+720` ou `-720 min`. O valor é mantido como foi calculado (`12:00 - 00:00 = +720`), sem normalização. Assim, o modo automático com `--max-drift 720` continua idêntico: um desvio sorteado de `-720` nunca é virado para `+720`.
+- **Modo automático:** como os desvios sorteados já estão em `[-720, +720]`, a normalização nunca muda o resultado nesse modo.
 
 ### 4.3. Opções da CLI
 | Opção | Descrição |
@@ -138,8 +147,10 @@ mpirun -np 4 node dist/src/index.js --clocks 18:00,17:12,19:08,16:32
 Ao final de toda execução (após o encerramento da Fase `(c)`), o módulo independente `sync-auditor.ts` recolhe via MPI os relógios finais reais da memória de todos os $N$ processos e valida três contraprovas:
 
 1. **Unanimidade entre processos:** confirma que o desvio máximo entre quaisquer dois relógios finais no sistema é zero;
-2. **Contraprova por caminho independente:** calcula diretamente a média aritmética dos horários iniciais absolutos ($\frac{1}{N}\sum T_i^{\text{inicial}}$) e verifica se coincide com o horário alcançado pelos ajustes relativos de Berkeley;
+2. **Contraprova por caminho independente:** calcula diretamente a média dos horários iniciais absolutos coletados via MPI e verifica se coincide com o horário alcançado pelos ajustes relativos de Berkeley;
 3. **Soma residual nula:** confirma que a soma das diferenças dos relógios finais em relação ao Daemon é igual a `0 min`.
+
+Todas as comparações são **circulares** (menor caminho no ciclo de 24 h, ancorado no Daemon). Assim, relógios finais em `1440` e `0` minutos — ambos exibidos como `00:00:00` — são considerados iguais. Na Prova 2, cada horário inicial é primeiro trazido para a mesma "volta" do Daemon ($T_{\text{daemon}} + \frac{1}{N}\sum \text{wrap}(T_i - T_{\text{daemon}})$), para que `23:50` e `00:10` resultem em `00:00` e não na média ingênua `12:00`. A contraprova **continua independente** do protocolo: ela parte dos horários iniciais absolutos lidos da memória de cada processo, e não das diferenças reportadas na Fase `(b)`. Sem virada da meia-noite, o valor coincide exatamente com $\frac{1}{N}\sum T_i^{\text{inicial}}$.
 
 Para executar a suíte automatizada completa (testes unitários + integração real via `mpirun` em múltiplas escalas de nós):
 

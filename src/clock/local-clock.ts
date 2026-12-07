@@ -2,6 +2,9 @@ const MINUTES_PER_HOUR = 60;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_DAY = 24 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
 
+/** Quantidade de minutos em um ciclo completo de 24 horas. */
+export const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+
 const CLOCK_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 
 /**
