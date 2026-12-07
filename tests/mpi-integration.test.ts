@@ -45,6 +45,47 @@ describe('Integração Real Open MPI (mpirun) + Auditoria Automatizada', () => {
     ]);
   });
 
+  it('sincroniza 2 processos reais atravessando a meia-noite (23:50, 00:10 -> 00:00:00)', () => {
+    const output = runMpiSynchronization(2, ['--clocks', '23:50,00:10']);
+
+    assert.equal(output.audit.passed, true);
+    assert.deepEqual(
+      output.daemonResult.records.map((r) => r.offsetMinutes),
+      [0, 20]
+    );
+    assert.deepEqual(output.formattedClocks.finalByRank, ['00:00:00', '00:00:00']);
+  });
+
+  it('sincroniza 3 processos reais com o Daemon após a meia-noite (00:10, 23:50, 23:40 -> 23:53:20)', () => {
+    const output = runMpiSynchronization(3, ['--clocks', '00:10,23:50,23:40']);
+
+    assert.equal(output.audit.passed, true);
+    assert.deepEqual(
+      output.daemonResult.records.map((r) => r.offsetMinutes),
+      [0, -20, -30]
+    );
+    assert.deepEqual(output.formattedClocks.finalByRank, ['23:53:20', '23:53:20', '23:53:20']);
+  });
+
+  it('mantém o modo automático aprovado e reprodutível no extremo --max-drift 720 (N = 6)', () => {
+    const firstRun = runMpiSynchronization(6, ['--seed', '7', '--max-drift', '720']);
+    const secondRun = runMpiSynchronization(6, ['--seed', '7', '--max-drift', '720']);
+
+    assert.equal(firstRun.audit.passed, true);
+    assert.equal(secondRun.audit.passed, true);
+    assert.deepEqual(
+      firstRun.daemonResult.records.map((r) => r.offsetMinutes),
+      secondRun.daemonResult.records.map((r) => r.offsetMinutes)
+    );
+    // Desvios sorteados pela seed 7 antes da correção da meia-noite: a normalização circular não os altera.
+    // A comparação arredonda porque a hora base tem segundos e a subtração pode deixar ruído como 265.0000000000001.
+    assert.deepEqual(
+      firstRun.daemonResult.records.map((r) => Math.round(r.offsetMinutes)),
+      [0, 265, -4, -19, -166, -36]
+    );
+    assert.equal(new Set(firstRun.formattedClocks.finalByRank).size, 1);
+  });
+
   it('funciona sem bloqueio quando há apenas N = 1 nó no sistema', () => {
     const output = runMpiSynchronization(1);
 
