@@ -1,3 +1,4 @@
+import { normalizeCircularOffset } from '../berkeley/berkeley-math';
 import { DaemonSyncResult } from '../berkeley/berkeley-types';
 import { LocalClock } from '../clock/local-clock';
 import { MpiCommunicator } from '../mpi/mpi-communicator';
@@ -43,19 +44,29 @@ export interface SynchronizationAuditReport {
   /** Soma algébrica de todas as diferenças reportadas na Fase (b), em minutos. */
   readonly sumOfOffsetsMinutes: number;
 
-  /** Média direta independente calculada a partir dos horários iniciais absolutos (`soma(T_i) / N`). */
+  /**
+   * Média direta independente calculada a partir dos horários iniciais absolutos coletados via MPI.
+   *
+   * Cada horário é "desembrulhado" em torno do horário inicial do Daemon antes da soma
+   * (`T_daemon + soma(wrap(T_i - T_daemon)) / N`), para que relógios dos dois lados da meia-noite
+   * (ex.: `23:50` e `00:10`) não produzam uma média ingênua de `12:00`. Sem virada, o valor é
+   * idêntico a `soma(T_i) / N`.
+   */
   readonly directInitialMeanMinutes: number;
 
-  /** Maior diferença absoluta encontrada entre quaisquer dois relógios finais no sistema, em minutos. */
+  /**
+   * Maior diferença circular (menor caminho no ciclo de 24 h) entre quaisquer dois relógios finais
+   * do sistema, em minutos: `max |wrap(final_i - final_j)|`.
+   */
   readonly maxSpreadMinutes: number;
 
-  /** Soma residual das diferenças dos relógios finais em relação ao horário final do Daemon, em minutos. */
+  /** Soma residual das diferenças circulares dos relógios finais em relação ao horário final do Daemon, em minutos. */
   readonly residualOffsetSumMinutes: number;
 
   /** Prova 1: Todos os `N` processos convergiram ao mesmo horário final dentro da tolerância numérica. */
   readonly isUnanimous: boolean;
 
-  /** Prova 2: O horário sincronizado coincide com a média aritmética direta dos horários iniciais. */
+  /** Prova 2: O horário sincronizado coincide (no ciclo de 24 h) com a média direta dos horários iniciais. */
   readonly matchesDirectInitialMean: boolean;
 
   /** Prova 3: A soma das diferenças residuais após o ajuste é nula. */
@@ -70,7 +81,23 @@ function cleanNearZero(value: number): number {
 }
 
 /**
+ * Traz os horários para a mesma "volta" do relógio do Daemon, somando apenas o múltiplo de
+ * 1440 min necessário para que cada um fique a no máximo 12 h da âncora. Horários que já
+ * estão nessa faixa são devolvidos exatamente como estão (sem ruído de ponto flutuante).
+ */
+function unwrapAroundAnchor(minutesByRank: readonly number[], anchorMinutes: number): number[] {
+  return minutesByRank.map((minutes) => {
+    const linearOffset = minutes - anchorMinutes;
+    return minutes + (normalizeCircularOffset(linearOffset) - linearOffset);
+  });
+}
+
+/**
  * Executa três contraprovas matemáticas independentes sobre os relógios iniciais e finais do sistema.
+ *
+ * Como o relógio é circular, todas as comparações usam a diferença pelo menor caminho no ciclo
+ * de 24 h, ancorada no Daemon. Assim, relógios finais em `1440` e `0` minutos (ambos `00:00:00`)
+ * são considerados iguais. Os valores brutos em minutos dos relatórios não são alterados.
  *
  * @param input Snapshots reais antes/depois da sincronização e resultado do Daemon.
  * @returns Relatório consolidado de auditoria.
@@ -85,24 +112,38 @@ export function verifySynchronizationAudit(
     daemonResult.records.reduce((sum, record) => sum + record.offsetMinutes, 0)
   );
 
-  const sumOfInitialClocks = initialMinutesByRank.reduce((sum, minutes) => sum + minutes, 0);
-  const directInitialMeanMinutes = sumOfInitialClocks / totalNodes;
-
-  const minFinal = Math.min(...finalMinutesByRank);
-  const maxFinal = Math.max(...finalMinutesByRank);
-  const maxSpreadMinutes = cleanNearZero(maxFinal - minFinal);
-
-  const daemonFinalMinutes = finalMinutesByRank[daemonResult.daemonRank];
-  const rawResidualSum = finalMinutesByRank.reduce(
-    (sum, nodeFinal) => sum + (nodeFinal - daemonFinalMinutes),
+  const daemonInitialMinutes = initialMinutesByRank[daemonResult.daemonRank];
+  const sumOfInitialClocks = unwrapAroundAnchor(initialMinutesByRank, daemonInitialMinutes).reduce(
+    (sum, minutes) => sum + minutes,
     0
   );
+  const directInitialMeanMinutes = sumOfInitialClocks / totalNodes;
+
+  let largestCircularSpread = 0;
+  for (const firstFinal of finalMinutesByRank) {
+    for (const secondFinal of finalMinutesByRank) {
+      largestCircularSpread = Math.max(
+        largestCircularSpread,
+        Math.abs(normalizeCircularOffset(firstFinal - secondFinal))
+      );
+    }
+  }
+  const maxSpreadMinutes = cleanNearZero(largestCircularSpread);
+
+  const daemonFinalMinutes = finalMinutesByRank[daemonResult.daemonRank];
+  const finalOffsetsFromDaemon = finalMinutesByRank.map((nodeFinal) =>
+    normalizeCircularOffset(nodeFinal - daemonFinalMinutes)
+  );
+  const rawResidualSum = finalOffsetsFromDaemon.reduce((sum, offset) => sum + offset, 0);
   const residualOffsetSumMinutes = cleanNearZero(rawResidualSum);
 
-  const isUnanimous = Math.abs(maxFinal - minFinal) <= FLOATING_POINT_TOLERANCE_MINUTES;
+  const isUnanimous = finalOffsetsFromDaemon.every(
+    (offset) => Math.abs(offset) <= FLOATING_POINT_TOLERANCE_MINUTES
+  );
   const matchesDirectInitialMean = finalMinutesByRank.every(
     (nodeFinal) =>
-      Math.abs(nodeFinal - directInitialMeanMinutes) <= FLOATING_POINT_TOLERANCE_MINUTES
+      Math.abs(normalizeCircularOffset(nodeFinal - directInitialMeanMinutes)) <=
+      FLOATING_POINT_TOLERANCE_MINUTES
   );
   const hasZeroResidualOffsetSum =
     Math.abs(rawResidualSum) <= FLOATING_POINT_TOLERANCE_MINUTES * totalNodes;
