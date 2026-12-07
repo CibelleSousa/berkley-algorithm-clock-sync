@@ -182,6 +182,13 @@ describe('Virada da meia-noite: diferenças pelo menor caminho no ciclo de 24 h'
     assert.equal(calculateClockOffset(1430, 10), -20);
   });
 
+  it('documenta o ruído de ponto flutuante com hora base em segundos (00:00:01 + 1 min)', () => {
+    // No modo automático a base tem segundos (s / 60); a subtração nem sempre devolve o desvio exato.
+    const offset = calculateClockOffset(1 / 60 + 1, 1 / 60);
+    assert.notEqual(offset, 1); // 0.9999999999999999
+    assert.equal(Math.abs(offset - 1) <= 1e-9, true);
+  });
+
   it('sincroniza 23:50 e 00:10 em 00:00:00', () => {
     const initial = [1430, 10];
     const { daemonResult, slaveResults } = new InMemoryMpiHarness(initial).runFullProtocol();

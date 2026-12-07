@@ -6,6 +6,13 @@ import { JsonExecutionOutput } from '../src/cli/report-printer';
 
 const ENTRYPOINT = path.resolve(__dirname, '..', 'src', 'index.js');
 
+const INTEGER_TOLERANCE_MINUTES = 1e-9;
+
+/** Verifica se um valor é inteiro a menos de ruído de ponto flutuante (ex.: 0.9999999999999999). */
+function isNearlyInteger(value: number): boolean {
+  return Math.abs(value - Math.round(value)) <= INTEGER_TOLERANCE_MINUTES;
+}
+
 /**
  * Executa o programa real via `mpirun` com `totalNodes` processos do sistema operacional
  * e retorna o relatório JSON auditado.
@@ -79,7 +86,7 @@ describe('Integração Real Open MPI (mpirun) + Auditoria Automatizada', () => {
     const expectedDrifts = [0, 265, -4, -19, -166, -36];
     for (const run of [firstRun, secondRun]) {
       for (const record of run.daemonResult.records) {
-        assert.equal(Math.abs(record.offsetMinutes - Math.round(record.offsetMinutes)) <= 1e-9, true);
+        assert.equal(isNearlyInteger(record.offsetMinutes), true);
       }
       assert.deepEqual(
         run.daemonResult.records.map((r) => Math.round(r.offsetMinutes)),
@@ -109,8 +116,15 @@ describe('Integração Real Open MPI (mpirun) + Auditoria Automatizada', () => {
       assert.equal(output.audit.hasZeroResidualOffsetSum, true);
 
       // Confirma que todos os N - 1 nós receberam desvios em minutos inteiros sobre a hora do Daemon.
+      // O desvio sorteado é inteiro, mas a hora base tem segundos (s / 60) e a subtração
+      // (base + desvio) - base pode deixar ruído de ponto flutuante (ex.: 0.9999999999999999).
       for (const record of output.daemonResult.records) {
-        assert.equal(Number.isInteger(record.offsetMinutes), true);
+        assert.equal(
+          isNearlyInteger(record.offsetMinutes),
+          true,
+          `offset ${record.offsetMinutes} do nó ${record.rank} não é um número inteiro de minutos`
+        );
+        assert.equal(Math.abs(Math.round(record.offsetMinutes)) <= 30, true);
       }
 
       const uniqueFinalFormatted = new Set(output.formattedClocks.finalByRank);
@@ -122,10 +136,15 @@ describe('Integração Real Open MPI (mpirun) + Auditoria Automatizada', () => {
     const firstRun = runMpiSynchronization(5, ['--seed', '42', '--max-drift', '25']);
     const secondRun = runMpiSynchronization(5, ['--seed', '42', '--max-drift', '25']);
 
-    assert.deepEqual(
-      firstRun.daemonResult.records.map((r) => r.offsetMinutes),
-      secondRun.daemonResult.records.map((r) => r.offsetMinutes)
-    );
+    // As execuções ocorrem em segundos diferentes, então o ruído de ponto flutuante da
+    // subtração pode mudar entre elas (ex.: 265 vs 264.99999999999994): compara arredondado.
+    const roundedOffsets = (run: JsonExecutionOutput) =>
+      run.daemonResult.records.map((r) => Math.round(r.offsetMinutes));
+
+    assert.deepEqual(roundedOffsets(firstRun), roundedOffsets(secondRun));
+    for (const record of [...firstRun.daemonResult.records, ...secondRun.daemonResult.records]) {
+      assert.equal(isNearlyInteger(record.offsetMinutes), true);
+    }
     assert.equal(firstRun.audit.passed, true);
     assert.equal(secondRun.audit.passed, true);
   });
