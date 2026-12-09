@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 200ms ease, filter 200ms ease;
+  transition: transform 200ms var(--ease-out), filter 240ms var(--ease-out);
 }
 
 .bp-monitor--compact {
@@ -18,6 +18,31 @@
 
 .bp-monitor--synced {
   filter: drop-shadow(0 0 18px rgba(92, 255, 59, 0.32));
+}
+
+.bp-monitor--synced .bp-monitor__clock {
+  color: var(--crt-phosphor-lime);
+  text-shadow: 0 0 14px rgba(92, 255, 59, 0.65);
+  animation: clock-lock-pulse 280ms var(--ease-out);
+}
+
+@keyframes clock-lock-pulse {
+  0% {
+    opacity: 0.55;
+    filter: blur(1.5px);
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-monitor--synced .bp-monitor__clock {
+    animation: none;
+  }
 }
 
 .bp-monitor__svg {

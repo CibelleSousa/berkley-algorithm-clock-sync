@@ -82,7 +82,7 @@ export default function HomePage() {
 
     const timer = window.setTimeout(() => {
       setActivePhase(PHASE_SEQUENCE[currentIndex + 1]);
-    }, 2200);
+    }, 4200);
 
     return () => window.clearTimeout(timer);
   }, [screen, config.playbackMode, data, activePhase, optionsOpen]);

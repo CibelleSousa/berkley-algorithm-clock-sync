@@ -17,6 +17,7 @@
   border-radius: 50%;
   background-color: var(--crt-phosphor-mint);
   box-shadow: 0 0 8px var(--crt-phosphor-mint);
+  animation: status-blink 1.8s var(--ease-in-out) infinite;
 }
 
 .sim-header-btn {
@@ -31,14 +32,25 @@
   font-size: 0.95rem;
   letter-spacing: 0.08em;
   cursor: pointer;
+  transition: transform 150ms var(--ease-out), border-color 150ms ease, color 150ms ease,
+    box-shadow 150ms ease;
 }
 
-.sim-header-btn:hover,
+.sim-header-btn:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sim-header-btn:hover {
+    border-color: var(--crt-phosphor-mint);
+    color: var(--crt-phosphor-mint);
+    box-shadow: 0 0 12px rgba(46, 255, 192, 0.3);
+  }
+}
+
 .sim-header-btn:focus-visible {
-  border-color: var(--crt-phosphor-mint);
-  color: var(--crt-phosphor-mint);
-  box-shadow: 0 0 12px rgba(46, 255, 192, 0.3);
-  outline: none;
+  outline: 2px solid var(--crt-phosphor-mint);
+  outline-offset: 2px;
 }
 
 .sim-stage {
@@ -48,56 +60,82 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
+  gap: 14px;
+  padding: 4px 0;
+  transition: opacity 200ms var(--ease-out);
 }
 
 .sim-stage--dimmed {
-  opacity: 0.28;
+  opacity: 0.25;
   pointer-events: none;
 }
 
-.sim-daemon-row {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.sim-signal-bus {
+/* Palco de rede que contém o Daemon, os escravos e o SVG exato das trilhas em L + auto-loop */
+.sim-network-canvas {
+  position: relative;
+  width: 100%;
+  max-width: 1220px;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: min(860px, 94%);
-}
-
-.sim-dot-trail {
-  display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 58px;
+  padding: 12px 16px;
 }
 
-.sim-dot-trail__dot {
-  width: 10px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--crt-phosphor-mint);
-  box-shadow: 0 0 10px rgba(46, 255, 192, 0.8);
+.sim-trails-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
 }
 
-.sim-packet-badge {
-  padding: 5px 14px;
+.sim-trail-dot {
+  opacity: 0.14;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dot-travel 2.8s var(--ease-in-out) infinite;
+}
+
+.sim-trail-dot--audit {
+  opacity: 0.78;
+  animation: none;
+}
+
+.sim-self-badge {
+  position: absolute;
+  z-index: 4;
+  padding: 4px 10px;
   border: 1px solid var(--crt-phosphor-mint);
-  background-color: rgba(2, 6, 4, 0.92);
+  background-color: rgba(2, 6, 4, 0.94);
   color: var(--crt-phosphor-mint);
   font-family: var(--font-tech), monospace;
-  font-size: 0.9rem;
-  letter-spacing: 0.06em;
-  text-align: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: packet-reveal 280ms var(--ease-out);
+}
+
+.sim-daemon-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sim-daemon-anchor {
+  display: inline-flex;
 }
 
 .sim-slaves-grid {
+  position: relative;
+  z-index: 3;
   width: 100%;
   max-height: 46vh;
   overflow-y: auto;
@@ -105,37 +143,59 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: 20px 28px;
-  padding: 4px 12px;
+  gap: 24px 64px;
+  padding: 8px 16px;
 }
 
 .sim-slave-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+.sim-slave-anchor {
+  display: inline-flex;
 }
 
 .sim-slave-packet {
-  padding: 3px 10px;
+  padding: 4px 10px;
   border: 1px solid var(--crt-phosphor-dim);
-  background-color: rgba(2, 6, 4, 0.9);
+  background-color: rgba(2, 6, 4, 0.92);
   color: var(--crt-phosphor-mint);
   font-family: var(--font-tech), monospace;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   letter-spacing: 0.05em;
+  animation: packet-reveal 260ms var(--ease-out);
+}
+
+.sim-phase-summary {
+  position: relative;
+  z-index: 4;
+  padding: 6px 16px;
+  border: 1px solid var(--crt-phosphor-mint);
+  background-color: rgba(2, 6, 4, 0.94);
+  color: var(--crt-phosphor-mint);
+  font-family: var(--font-tech), monospace;
+  font-size: 0.88rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+  animation: packet-reveal 260ms var(--ease-out);
 }
 
 .sim-audit-panel {
+  position: relative;
+  z-index: 4;
   width: min(860px, 94%);
-  padding: 16px 22px;
+  padding: 14px 22px;
   border: 1.5px solid var(--crt-phosphor-mint);
-  background-color: rgba(4, 14, 8, 0.94);
+  background-color: rgba(4, 14, 8, 0.95);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px 20px;
   font-family: var(--font-plex), monospace;
   font-size: 0.82rem;
+  animation: packet-reveal 280ms var(--ease-out);
 }
 
 .sim-audit-item {
@@ -156,6 +216,8 @@
 }
 
 .sim-control-bar {
+  position: relative;
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -175,12 +237,25 @@
   font-size: 0.9rem;
   letter-spacing: 0.05em;
   cursor: pointer;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+
+.sim-chip:active,
+.sim-nav-btn:active {
+  transform: scale(0.97);
+}
+
+.sim-chip:focus-visible,
+.sim-nav-btn:focus-visible {
+  outline: 2px solid var(--crt-phosphor-mint);
+  outline-offset: 2px;
 }
 
 .sim-chip--active {
   border-color: var(--crt-phosphor-lime);
   background-color: var(--crt-phosphor-lime);
   color: var(--crt-ink-inverted);
+  box-shadow: 0 0 14px rgba(92, 255, 59, 0.35);
 }
 
 .sim-chip--mint {
@@ -202,6 +277,7 @@
   font-size: 0.9rem;
   cursor: pointer;
   padding: 4px 6px;
+  transition: transform 150ms var(--ease-out), color 150ms ease;
 }
 
 .sim-nav-btn--accent {
@@ -226,4 +302,57 @@
 .sim-status-box--error {
   border-color: var(--crt-status-alert);
   color: var(--crt-status-alert);
+}
+
+@keyframes dot-travel {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: scale(0.72);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.24);
+  }
+  58% {
+    opacity: 0.32;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes status-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes packet-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-trail-dot,
+  .sim-phase-banner__dot {
+    animation: none;
+    opacity: 0.85;
+    transform: scale(1);
+  }
+
+  .sim-phase-summary,
+  .sim-slave-packet,
+  .sim-self-badge,
+  .sim-audit-panel {
+    animation: none;
+  }
 }

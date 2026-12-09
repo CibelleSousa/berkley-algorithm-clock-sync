@@ -9,6 +9,8 @@
   --crt-phosphor-muted: #0f4024;
   --crt-status-alert: #ff4d4d;
   --crt-ink-inverted: #030b06;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 *,

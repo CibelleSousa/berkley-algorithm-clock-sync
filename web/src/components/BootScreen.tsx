@@ -15,7 +15,7 @@ interface BootScreenProps {
  * inspirada em interfaces CRT de 1984 antes de abrir o Menu Principal.
  */
 export function BootScreen({ onComplete }: BootScreenProps) {
-  const [progress, setProgress] = useState(14);
+  const [progress, setProgress] = useState(8);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -24,9 +24,9 @@ export function BootScreen({ onComplete }: BootScreenProps) {
           window.clearInterval(timer);
           return 100;
         }
-        return Math.min(100, current + 14);
+        return Math.min(100, current + 5);
       });
-    }, 240);
+    }, 180);
 
     return () => window.clearInterval(timer);
   }, []);
@@ -35,7 +35,7 @@ export function BootScreen({ onComplete }: BootScreenProps) {
     if (progress < 100) {
       return;
     }
-    const timeout = window.setTimeout(onComplete, 260);
+    const timeout = window.setTimeout(onComplete, 520);
     return () => window.clearTimeout(timeout);
   }, [progress, onComplete]);
 
